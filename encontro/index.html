@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encontro de móveis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de aula Vetor, direta e confiante, para alunos de 15 anos.
+   IDEA: a pista de testes com cronômetro + o gráfico s×t do caderno.
+   PICTURE: uma estrada com os dois móveis andando e, embaixo, as retas s(t) que se cruzam no encontro.
+   COLOUR and TYPE: marca Vetor: navy #0D2538, laranja #E0562B, azul #4FA3D9 para B, claro #F3F6F8; Montserrat.
+   LAYOUT: título curto, simulação no topo (pista + gráfico), controles dos dois móveis lado a lado, resultado grande. */
+:root{color-scheme:light dark;--bg:light-dark(#F3F6F8,#0D2538);--card:light-dark(#fff,#13324a);--ink:light-dark(#0D2538,#F3F6F8);--mut:light-dark(#4a5d6e,#a9bccb);--line:light-dark(#d5dee5,#2a4a63);--a:#E0562B;--b:#2F8FD0;--road:#0D2538}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:auto}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.brand{font-weight:800;color:var(--a);font-size:14px}
+.lead{color:var(--mut);margin:8px 0 18px;max-width:70ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.road{position:relative;height:150px}
+.road>svg,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:clamp(260px,42vw,380px);border-top:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+button{font:600 15px Montserrat,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--a);border-color:var(--a);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.clock{margin-left:auto;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:16px}
+.ctl{padding:16px}
+.ctl h2{margin:0 0 6px;font-size:18px;display:flex;align-items:center;gap:8px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+label{display:block;font-size:14px;color:var(--mut);margin-top:10px}
+.row{display:flex;gap:10px;align-items:center}
+.row input[type=range]{flex:1;accent-color:var(--k);height:44px}
+.row input[type=number]{width:84px;font:16px Montserrat,sans-serif;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
+.eq{margin-top:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto}
+.res{padding:16px}
+.res .big{font-size:clamp(26px,3.4vw,36px);font-weight:800;line-height:1.1;margin:6px 0}
+.res p{margin:8px 0;color:var(--mut);font-size:15px}
+.res .calc{color:var(--ink);font-variant-numeric:tabular-nums}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.presets button{font-size:13px;min-height:40px;padding:0 12px}
+small.note{display:block;color:var(--mut);margin-top:16px;font-size:13px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.res{grid-column:1/-1}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.clock{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<main class="band">
+<header><h1>Encontro de móveis</h1><span class="brand">VETOR. · @vetor_fisica</span></header>
+<p class="lead">Escolha a posição inicial e a velocidade de cada móvel. As funções horárias viram retas no gráfico s×t, e o encontro é o ponto onde as retas se cruzam: mesmo instante, mesma posição.</p>
+
+<section class="panel">
+  <div class="road"><svg id="road" aria-label="Pista com os dois móveis"></svg></div>
+  <div class="fig"><svg id="graf" aria-label="Gráfico posição por tempo"></svg></div>
+  <div class="bar">
+    <button class="go" id="play">▶ Iniciar</button>
+    <button id="reset">Zerar tempo</button>
+    <span class="clock" id="clock">t = 0,0 s</span>
+  </div>
+</section>
+
+<div class="grid">
+  <section class="panel ctl" style="--k:var(--a)">
+    <h2><span class="dot" style="background:var(--a)"></span>Móvel A</h2>
+    <label for="sa">Posição inicial s₀ (m)</label>
+    <div class="row"><input type="range" id="sa" min="-200" max="200" step="5"><input type="number" id="saN" min="-200" max="200" step="5"></div>
+    <label for="va">Velocidade v (m/s)</label>
+    <div class="row"><input type="range" id="va" min="-30" max="30" step="1"><input type="number" id="vaN" min="-30" max="30" step="1"></div>
+    <div class="eq" id="eqA"></div>
+  </section>
+  <section class="panel ctl" style="--k:var(--b)">
+    <h2><span class="dot" style="background:var(--b)"></span>Móvel B</h2>
+    <label for="sb">Posição inicial s₀ (m)</label>
+    <div class="row"><input type="range" id="sb" min="-200" max="200" step="5"><input type="number" id="sbN" min="-200" max="200" step="5"></div>
+    <label for="vb">Velocidade v (m/s)</label>
+    <div class="row"><input type="range" id="vb" min="-30" max="30" step="1"><input type="number" id="vbN" min="-30" max="30" step="1"></div>
+    <div class="eq" id="eqB"></div>
+  </section>
+  <section class="panel res">
+    <strong>Encontro</strong>
+    <div class="big" id="big"></div>
+    <p class="calc" id="calc"></p>
+    <p id="expl"></p>
+    <div class="presets">
+      <button data-p="-100,20,100,-10">Sentidos opostos</button>
+      <button data-p="0,25,150,10">Perseguição</button>
+      <button data-p="0,15,100,15">Mesma velocidade</button>
+      <button data-p="100,20,0,10">Já se encontraram</button>
+    </div>
+  </section>
+</div>
+<small class="note">Movimento uniforme: s = s₀ + v·t. Velocidade negativa significa movimento no sentido contrário ao da trajetória.</small>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const st={sa:-100,va:20,sb:100,vb:-10,t:0,run:false};
+const fmt=(x,d=1)=>(Math.round(x*10**d)/10**d).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=x=>x<0?'− '+fmt(-x,0):'+ '+fmt(x,0);
+
+function meet(){
+  const dv=st.va-st.vb, ds=st.sb-st.sa;
+  if(dv===0) return ds===0?{kind:'same'}:{kind:'never'};
+  const t=ds/dv;
+  return t<0?{kind:'past',t,s:st.sa+st.va*t}:{kind:'ok',t,s:st.sa+st.va*t};
+}
+function tmax(){const m=meet();return m.kind==='ok'?Math.min(60,Math.max(10,Math.ceil(m.t*1.6/5)*5)):20}
+
+function result(){
+  const m=meet(), dv=st.va-st.vb, ds=st.sb-st.sa;
+  $('eqA').textContent=`sA = ${fmt(st.sa,0)} ${sgn(st.va)}·t`;
+  $('eqB').textContent=`sB = ${fmt(st.sb,0)} ${sgn(st.vb)}·t`;
+  const calc=`sA = sB ⇒ ${fmt(st.sa,0)} ${sgn(st.va)}t = ${fmt(st.sb,0)} ${sgn(st.vb)}t ⇒ t = ${fmt(ds,0)} / ${fmt(dv,0)}`;
+  if(m.kind==='ok'){
+    $('big').textContent=`t = ${fmt(m.t)} s · s = ${fmt(m.s)} m`;
+    $('calc').textContent=calc+` = ${fmt(m.t)} s`;
+    $('expl').textContent=st.va*st.vb<0?'Eles vêm em sentidos opostos: as velocidades se somam na aproximação.':'Mesmo sentido: só a diferença de velocidades diminui a distância entre eles.';
+  }else if(m.kind==='past'){
+    $('big').textContent='Não se encontram depois de t = 0';
+    $('calc').textContent=calc+` = ${fmt(m.t)} s`;
+    $('expl').textContent=`O tempo negativo diz que as retas se cruzaram antes do início, em s = ${fmt(m.s)} m. Daqui para a frente eles só se afastam.`;
+  }else if(m.kind==='never'){
+    $('big').textContent='Nunca se encontram';
+    $('calc').textContent=`vA = vB ⇒ as retas são paralelas`;
+    $('expl').textContent=`Com a mesma velocidade, a distância entre eles fica sempre em ${fmt(Math.abs(ds),0)} m.`;
+  }else{
+    $('big').textContent='Estão sempre juntos';
+    $('calc').textContent='Mesma posição inicial e mesma velocidade: as retas coincidem.';
+    $('expl').textContent='';
+  }
+}
+
+function draw(){
+  const T=tmax(), t=Math.min(st.t,T), m=meet();
+  // ----- gráfico -----
+  const g=$('graf'),W=g.clientWidth,H=g.clientHeight,narrow=W<520;
+  const L=narrow?44:58,R=16,Tp=16,B=40;
+  const ys=[st.sa,st.sa+st.va*T,st.sb,st.sb+st.vb*T,0];
+  let y0=Math.min(...ys),y1=Math.max(...ys);const pad=(y1-y0)*.08||20;y0-=pad;y1+=pad;
+  const X=v=>L+(W-L-R)*v/T, Y=v=>Tp+(H-Tp-B)*(1-(v-y0)/(y1-y0));
+  const step=n=>{const r=n/(narrow?4:6),p=10**Math.floor(Math.log10(r)),k=r/p;return (k<1.5?1:k<3.5?2:k<7.5?5:10)*p};
+  const ty=step(y1-y0),tx=step(T);
+  let s='';
+  for(let v=Math.ceil(y0/ty)*ty;v<=y1;v+=ty)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${fmt(v,0)}</text>`;
+  for(let v=0;v<=T+1e-9;v+=tx)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${Tp}" y2="${H-B}" stroke="var(--line)"/><text x="${X(v)}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="var(--mut)">${fmt(v,0)}</text>`;
+  s+=`<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="13" font-weight="600" fill="var(--ink)">t (s)</text><text x="${L+6}" y="${Tp+14}" font-size="13" font-weight="600" fill="var(--ink)">s (m)</text>`;
+  const ln=(s0,v,c,w,o)=>`<line x1="${X(0)}" y1="${Y(s0)}" x2="${X(T)}" y2="${Y(s0+v*T)}" stroke="${c}" stroke-width="${w}" opacity="${o}" stroke-linecap="round"/>`;
+  s+=ln(st.sa,st.va,'var(--a)',3,.35)+ln(st.sb,st.vb,'var(--b)',3,.35);
+  s+=`<line x1="${X(0)}" y1="${Y(st.sa)}" x2="${X(t)}" y2="${Y(st.sa+st.va*t)}" stroke="var(--a)" stroke-width="4" stroke-linecap="round"/>`;
+  s+=`<line x1="${X(0)}" y1="${Y(st.sb)}" x2="${X(t)}" y2="${Y(st.sb+st.vb*t)}" stroke="var(--b)" stroke-width="4" stroke-linecap="round"/>`;
+  s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${Tp}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".5"/>`;
+  if(m.kind==='ok'){
+    const cx=X(m.t),cy=Y(m.s),right=cx<W-150;
+    s+=`<line x1="${cx}" x2="${cx}" y1="${cy}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="2 4"/><line x1="${L}" x2="${cx}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-dasharray="2 4"/>`;
+    s+=`<circle cx="${cx}" cy="${cy}" r="8" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>`;
+    s+=`<text x="${right?cx+14:cx-14}" y="${cy<Tp+40?cy+28:cy-14}" text-anchor="${right?'start':'end'}" font-size="13" font-weight="800" fill="var(--ink)">encontro (${fmt(m.t)} s; ${fmt(m.s)} m)</text>`;
+  }
+  s+=`<circle cx="${X(t)}" cy="${Y(st.sa+st.va*t)}" r="6" fill="var(--a)"/><circle cx="${X(t)}" cy="${Y(st.sb+st.vb*t)}" r="6" fill="var(--b)"/>`;
+  g.innerHTML=s;
+
+  // ----- pista -----
+  const r=$('road'),RW=r.clientWidth,RH=r.clientHeight;
+  const pa=st.sa+st.va*t,pb=st.sb+st.vb*t;
+  const lo=Math.min(y0,-50),hi=Math.max(y1,50);
+  const P=v=>24+(RW-48)*(v-lo)/(hi-lo);
+  const rt=46,rb=104;
+  let q=`<rect x="0" y="${rt}" width="${RW}" height="${rb-rt}" fill="var(--road)"/>`;
+  q+=`<line x1="0" x2="${RW}" y1="${(rt+rb)/2}" y2="${(rt+rb)/2}" stroke="#F3F6F8" stroke-width="2" stroke-dasharray="18 14" opacity=".55"/>`;
+  const ts=step(hi-lo);
+  for(let v=Math.ceil(lo/ts)*ts;v<=hi;v+=ts)q+=`<line x1="${P(v)}" x2="${P(v)}" y1="${rb}" y2="${rb+8}" stroke="var(--mut)"/><text x="${P(v)}" y="${rb+24}" text-anchor="middle" font-size="12" fill="var(--mut)">${fmt(v,0)} m</text>`;
+  const car=(x,y,c,v,n)=>{const d=v<0?-1:1;return `<g transform="translate(${x},${y})"><rect x="-17" y="-9" width="34" height="18" rx="6" fill="${c}"/><path d="M${8*d} -9 L${15*d} -9 L${17*d} 0 L${15*d} 9 L${8*d} 9Z" fill="#fff" opacity=".35"/><text y="5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${n}</text></g>`};
+  if(m.kind==='ok')q+=`<line x1="${P(m.s)}" x2="${P(m.s)}" y1="${rt-12}" y2="${rb}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 3"/><text x="${P(m.s)}" y="${rt-18}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">encontro</text>`;
+  q+=car(P(pa),rt+15,'var(--a)',st.va,'A')+car(P(pb),rb-15,'var(--b)',st.vb,'B');
+  r.innerHTML=q;
+  $('clock').textContent=`t = ${fmt(t)} s · distância = ${fmt(Math.abs(pb-pa))} m`;
+}
+
+function sync(){for(const k of ['sa','va','sb','vb']){$(k).value=st[k];$(k+'N').value=st[k]}result();draw()}
+for(const k of ['sa','va','sb','vb']){
+  $(k).addEventListener('input',e=>{st[k]=+e.target.value;st.t=0;stop();sync()});
+  $(k+'N').addEventListener('change',e=>{const el=$(k);let v=+e.target.value;if(!isFinite(v))v=0;v=Math.max(+el.min,Math.min(+el.max,v));st[k]=v;st.t=0;stop();sync()});
+}
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{[st.sa,st.va,st.sb,st.vb]=b.dataset.p.split(',').map(Number);st.t=0;stop();sync()}));
+
+let last=0;
+function frame(ts){if(!st.run)return;const dt=last?(ts-last)/1000:0;last=ts;const T=tmax();const sp=T/8;st.t=Math.min(T,st.t+dt*sp);draw();if(st.t>=T){stop();return}requestAnimationFrame(frame)}
+function stop(){st.run=false;last=0;$('play').textContent='▶ Iniciar'}
+$('play').addEventListener('click',()=>{if(st.run){stop();return}if(st.t>=tmax())st.t=0;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){st.t=tmax();draw();return}
+  st.run=true;$('play').textContent='❚❚ Pausar';requestAnimationFrame(frame)});
+$('reset').addEventListener('click',()=>{stop();st.t=0;draw()});
+const ro=new ResizeObserver(draw);ro.observe($('graf'));ro.observe($('road'));
+sync();
+}
+</script>
+</body>
+</html>
