@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distância de frenagem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Vetor, direto, para alunos de 15 anos; tema sério (trânsito), sem drama.
+   IDEA: a pista de teste de frenagem com marcas no chão + o gráfico v×t do caderno.
+   PICTURE: estrada com o carro, a faixa de reação (azul-marinho) e a de frenagem (laranja), o obstáculo; embaixo, v×t com as áreas.
+   COLOUR and TYPE: marca Vetor: navy #0D2538, laranja #E0562B, claro #F3F6F8; Montserrat.
+   LAYOUT: título, simulação no topo, controles e resultado lado a lado embaixo. */
+:root{color-scheme:light dark;--bg:light-dark(#F3F6F8,#0D2538);--card:light-dark(#fff,#13324a);--ink:light-dark(#0D2538,#F3F6F8);--mut:light-dark(#4a5d6e,#a9bccb);--line:light-dark(#d5dee5,#2a4a63);--a:#E0562B;--n:light-dark(#0D2538,#7FB8E0);--ok:#2E9E6B;--bad:#D33A2C}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:auto}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.brand{font-weight:800;color:var(--a);font-size:14px}
+.lead{color:var(--mut);margin:8px 0 18px;max-width:72ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.road{position:relative;height:170px}
+.road>svg,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:clamp(240px,36vw,330px);border-top:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+button{font:600 15px Montserrat,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--a);border-color:var(--a);color:#fff}
+button.on{outline:2px solid var(--a)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--n);outline-offset:2px}
+.clock{margin-left:auto;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.ctl,.res{padding:16px}
+label{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin-top:12px}
+label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--a);height:40px}
+.pistas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.pistas button{font-size:13px;padding:6px 8px;line-height:1.2}
+.pistas small{display:block;font-weight:400;color:var(--mut)}
+.big{font-size:clamp(28px,3.6vw,40px);font-weight:800;line-height:1.1;margin:4px 0 10px}
+.rows div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rows span:last-child{font-weight:800;white-space:nowrap}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.verdict{margin-top:12px;padding:10px 12px;border-radius:10px;font-weight:600;color:#fff}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.presets button{font-size:13px;min-height:40px;padding:0 12px}
+small.note{display:block;color:var(--mut);margin-top:16px;font-size:13px;max-width:90ch}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.pistas{grid-template-columns:repeat(2,minmax(0,1fr))}.clock{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<main class="band">
+<header><h1>Distância de frenagem</h1><span class="brand">VETOR. · @vetor_fisica</span></header>
+<p class="lead">Até o pé chegar ao freio, o carro segue na mesma velocidade (movimento uniforme). Depois, desacelera até parar (movimento uniformemente variado). A distância total é a soma das duas, e é a área sob o gráfico v×t.</p>
+
+<section class="panel">
+  <div class="road"><svg id="road" aria-label="Pista com o carro freando"></svg></div>
+  <div class="fig"><svg id="graf" aria-label="Gráfico velocidade por tempo"></svg></div>
+  <div class="bar">
+    <button class="go" id="play">▶ Frear!</button>
+    <button id="reset">Recomeçar</button>
+    <span class="clock" id="clock">t = 0,0 s</span>
+  </div>
+</section>
+
+<div class="grid">
+  <section class="panel ctl">
+    <label for="v">Velocidade <b id="vL"></b></label>
+    <input type="range" id="v" min="20" max="140" step="5">
+    <label for="tr">Tempo de reação <b id="trL"></b></label>
+    <input type="range" id="tr" min="0.5" max="3" step="0.1">
+    <label for="ob">Obstáculo à frente <b id="obL"></b></label>
+    <input type="range" id="ob" min="10" max="200" step="5">
+    <label>Tipo de pista <b id="aL"></b></label>
+    <div class="pistas" id="pistas"></div>
+    <div class="presets">
+      <button data-p="72,0.8">Motorista atento</button>
+      <button data-p="72,1.8">Depois de beber</button>
+      <button data-p="72,2.5">Olhando o celular</button>
+    </div>
+  </section>
+  <section class="panel res">
+    <strong>Onde o carro para</strong>
+    <div class="big" id="big"></div>
+    <div class="rows">
+      <div><span><i class="sw" style="background:var(--n)"></i>Reação: d = v·tᵣ</span><span id="dr"></span></div>
+      <div><span><i class="sw" style="background:var(--a)"></i>Frenagem: d = v²/(2a)</span><span id="df"></span></div>
+      <div><span>Tempo total até parar</span><span id="tt"></span></div>
+    </div>
+    <div class="verdict" id="verd"></div>
+  </section>
+</div>
+<small class="note">Desacelerações típicas usadas aqui (carro com pneus em bom estado): asfalto seco 6 m/s², molhado 4 m/s², terra/cascalho 3 m/s², gelo ou óleo 1 m/s². Valores reais variam com pneus, freios e carga. Lembre: 1 m/s = 3,6 km/h.</small>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P=[{n:'Asfalto seco',a:6},{n:'Asfalto molhado',a:4},{n:'Terra / cascalho',a:3},{n:'Gelo / óleo',a:1}];
+const st={v:72,tr:1.0,ob:60,p:0,t:0,run:false};
+const fmt=(x,d=1)=>(Math.round(x*10**d)/10**d).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+$('pistas').innerHTML=P.map((p,i)=>`<button data-i="${i}">${p.n}<small>${p.a} m/s²</small></button>`).join('');
+
+function calc(){const v=st.v/3.6,a=P[st.p].a,dr=v*st.tr,df=v*v/(2*a);return{v,a,dr,df,d:dr+df,tf:v/a,T:st.tr+v/a}}
+function pos(t){const c=calc();if(t<=st.tr)return{x:c.v*t,u:c.v};const s=Math.min(t-st.tr,c.tf);return{x:c.dr+c.v*s-c.a*s*s/2,u:c.v-c.a*s}}
+
+function result(){
+  const c=calc();
+  $('vL').textContent=`${st.v} km/h (${fmt(c.v)} m/s)`;$('trL').textContent=`${fmt(st.tr)} s`;$('obL').textContent=`${st.ob} m`;$('aL').textContent=`a = ${c.a} m/s²`;
+  document.querySelectorAll('#pistas button').forEach(b=>b.classList.toggle('on',+b.dataset.i===st.p));
+  $('big').textContent=`${fmt(c.d)} m`;
+  $('dr').textContent=`${fmt(c.v)} × ${fmt(st.tr)} = ${fmt(c.dr)} m`;
+  $('df').textContent=`${fmt(c.v)}² ÷ ${2*c.a} = ${fmt(c.df)} m`;
+  $('tt').textContent=`${fmt(c.T)} s`;
+  const vd=$('verd');
+  if(c.d<=st.ob){vd.style.background='var(--ok)';vd.textContent=`Para ${fmt(st.ob-c.d)} m antes do obstáculo.`}
+  else{const s=c.dr>=st.ob?c.v:Math.sqrt(Math.max(0,c.v*c.v-2*c.a*(st.ob-c.dr)));
+    vd.style.background='var(--bad)';
+    vd.textContent=c.dr>=st.ob?`Atinge o obstáculo antes mesmo de frear, a ${fmt(s*3.6,0)} km/h.`:`Atinge o obstáculo a ${fmt(s*3.6,0)} km/h (faltaram ${fmt(c.d-st.ob)} m).`}
+}
+
+function draw(){
+  const c=calc(),t=Math.min(st.t,c.T),p=pos(t);
+  // pista
+  const r=$('road'),W=r.clientWidth,narrow=W<520;
+  const far=Math.max(c.d,st.ob)*1.12+5,X=x=>30+(W-60)*x/far,top=58,bot=118,mid=(top+bot)/2;
+  let q=`<rect x="0" y="${top}" width="${W}" height="${bot-top}" fill="#0D2538"/><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="#F3F6F8" stroke-width="2" stroke-dasharray="18 14" opacity=".45"/>`;
+  q+=`<rect x="${X(0)}" y="${bot+6}" width="${X(c.dr)-X(0)}" height="8" fill="var(--n)"/><rect x="${X(c.dr)}" y="${bot+6}" width="${X(c.d)-X(c.dr)}" height="8" fill="var(--a)"/>`;
+  if(!narrow||X(c.dr)-X(0)>60)q+=`<text x="${(X(0)+X(c.dr))/2}" y="${bot+32}" text-anchor="middle" font-size="12" fill="var(--mut)">reação</text>`;
+  if(!narrow||X(c.d)-X(c.dr)>60)q+=`<text x="${(X(c.dr)+X(c.d))/2}" y="${bot+32}" text-anchor="middle" font-size="12" fill="var(--mut)">frenagem</text>`;
+  const step=[5,10,20,25,50,100].find(s=>far/s<=(narrow?5:9))||100;
+  for(let x=0;x<=far;x+=step)q+=`<text x="${X(x)}" y="${bot+50}" text-anchor="middle" font-size="11" fill="var(--mut)">${x} m</text>`;
+  const ox=X(st.ob),hit=c.d>st.ob;
+  q+=`<g transform="translate(${ox},${top})"><rect x="-3" y="0" width="6" height="${bot-top}" fill="${hit?'var(--bad)':'#F3F6F8'}"/><circle cx="0" cy="-26" r="7" fill="${hit?'var(--bad)':'var(--ink)'}"/><rect x="-5" y="-18" width="10" height="16" rx="4" fill="${hit?'var(--bad)':'var(--ink)'}"/></g><text x="${ox}" y="${top-38}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">obstáculo</text>`;
+  if(st.t>0||c.d>0)q+=`<line x1="${X(c.d)}" x2="${X(c.d)}" y1="${top-6}" y2="${bot+14}" stroke="var(--a)" stroke-width="2" stroke-dasharray="3 3"/>`;
+  const braking=t>st.tr&&t<c.T;
+  q+=`<g transform="translate(${X(p.x)},${mid-14})"><rect x="-36" y="-11" width="36" height="22" rx="7" fill="var(--a)"/><rect x="-14" y="-8" width="9" height="16" rx="2" fill="#fff" opacity=".35"/>${braking?'<rect x="-38" y="-9" width="3" height="5" fill="#ff2a2a"/><rect x="-38" y="4" width="3" height="5" fill="#ff2a2a"/>':''}</g>`;
+  r.innerHTML=q;
+
+  // gráfico v x t
+  const g=$('graf'),GW=g.clientWidth,GH=g.clientHeight,L=narrow?44:56,R=16,Tp=18,B=40;
+  const Tm=Math.max(c.T*1.08,1),Vm=Math.max(40,Math.ceil(c.v*1.15/5)*5);
+  const x=v=>L+(GW-L-R)*v/Tm,y=v=>Tp+(GH-Tp-B)*(1-v/Vm);
+  let s='';const ty=Vm<=20?5:10,tx=Tm<=6?1:Tm<=15?2:5;
+  for(let v=0;v<=Vm;v+=ty)s+=`<line x1="${L}" x2="${GW-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v}</text>`;
+  for(let v=0;v<=Tm;v+=tx)s+=`<text x="${x(v)}" y="${GH-B+18}" text-anchor="middle" font-size="12" fill="var(--mut)">${v}</text>`;
+  s+=`<line x1="${L}" x2="${GW-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/><line x1="${L}" x2="${L}" y1="${Tp}" y2="${y(0)}" stroke="var(--ink)"/>`;
+  s+=`<text x="${GW-R}" y="${GH-6}" text-anchor="end" font-size="13" font-weight="600" fill="var(--ink)">t (s)</text><text x="${L+6}" y="${Tp+12}" font-size="13" font-weight="600" fill="var(--ink)">v (m/s)</text>`;
+  s+=`<rect x="${x(0)}" y="${y(c.v)}" width="${x(st.tr)-x(0)}" height="${y(0)-y(c.v)}" fill="var(--n)" opacity=".22"/><polygon points="${x(st.tr)},${y(c.v)} ${x(c.T)},${y(0)} ${x(st.tr)},${y(0)}" fill="var(--a)" opacity=".28"/>`;
+  s+=`<polyline points="${x(0)},${y(c.v)} ${x(st.tr)},${y(c.v)} ${x(c.T)},${y(0)}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
+  const labR=x(st.tr)-x(0)>70;
+  if(labR)s+=`<text x="${(x(0)+x(st.tr))/2}" y="${(y(c.v)+y(0))/2+4}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">${fmt(c.dr)} m</text>`;
+  s+=`<text x="${x(st.tr)+(x(c.T)-x(st.tr))/3}" y="${y(c.v/3)+4}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">${fmt(c.df)} m</text>`;
+  s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${Tp}" y2="${y(0)}" stroke="var(--a)" stroke-dasharray="4 4"/><circle cx="${x(t)}" cy="${y(p.u)}" r="6" fill="var(--a)"/>`;
+  g.innerHTML=s;
+  $('clock').textContent=`t = ${fmt(t)} s · v = ${fmt(p.u*3.6,0)} km/h · andou ${fmt(p.x)} m`;
+}
+
+function sync(){$('v').value=st.v;$('tr').value=st.tr;$('ob').value=st.ob;result();draw()}
+function stop(){st.run=false;last=0;$('play').textContent='▶ Frear!'}
+function change(){st.t=0;stop();sync()}
+$('v').addEventListener('input',e=>{st.v=+e.target.value;change()});
+$('tr').addEventListener('input',e=>{st.tr=+e.target.value;change()});
+$('ob').addEventListener('input',e=>{st.ob=+e.target.value;change()});
+$('pistas').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.p=+b.dataset.i;change()}});
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const[v,tr]=b.dataset.p.split(',').map(Number);st.v=v;st.tr=tr;st.p=0;st.ob=60;change()}));
+let last=0;
+function frame(ts){if(!st.run)return;const dt=last?(ts-last)/1000:0;last=ts;const T=calc().T;st.t=Math.min(T,st.t+dt);draw();if(st.t>=T){stop();return}requestAnimationFrame(frame)}
+$('play').addEventListener('click',()=>{if(st.run){stop();return}if(st.t>=calc().T)st.t=0;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){st.t=calc().T;draw();return}
+  st.run=true;$('play').textContent='❚❚ Pausar';requestAnimationFrame(frame)});
+$('reset').addEventListener('click',()=>{stop();st.t=0;draw()});
+const ro=new ResizeObserver(draw);ro.observe($('graf'));ro.observe($('road'));
+sync();
+}
+</script>
+</body>
+</html>
